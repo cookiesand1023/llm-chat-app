@@ -17,7 +17,8 @@ export default function Home() {
     if (!input.trim() || !apiUrl.trim()) return;
 
     const userMessage: Message = { role: 'user', content: input };
-    setMessages(prev => [...prev, userMessage]);
+    const newMessages = [...messages, userMessage];
+    setMessages(newMessages);
     setInput('');
     setLoading(true);
 
@@ -28,7 +29,7 @@ export default function Home() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          prompt: input,
+          messages: newMessages, // 会話履歴全体を送信
           max_length: 512,
         }),
       });
@@ -107,7 +108,7 @@ export default function Home() {
 
         {/* 入力欄 */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-          <div className="flex gap-2">
+          <div className="flex gap-2 mb-2">
             <input
               type="text"
               value={input}
@@ -125,6 +126,15 @@ export default function Home() {
               {loading ? '送信中...' : '送信'}
             </button>
           </div>
+          {messages.length > 0 && (
+            <button
+              onClick={() => setMessages([])}
+              disabled={loading}
+              className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 disabled:opacity-50"
+            >
+              会話をリセット
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -25,7 +25,7 @@
 
 ```python
 # 必要なライブラリのインストール
-!pip install -q transformers accelerate torch fastapi uvicorn
+!pip install -q transformers accelerate torch fastapi uvicorn nest-asyncio
 ```
 
 ### 4. Cloudflare Tunnelをインストール
@@ -39,149 +39,25 @@
 !mv cloudflared-linux-amd64 /usr/local/bin/cloudflared
 ```
 
-### 5. モデルとAPIサーバーのコード
+### 5. APIサーバーの起動
 
 新しいセルに以下のコードを貼り付けて実行：
 
 ```python
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from transformers import AutoTokenizer, AutoModelForCausalLM
-import torch
-import uvicorn
-import threading
-import subprocess
-import time
-import re
+# GitHubからリポジトリをクローン（初回のみ）
+!git clone https://github.com/yourusername/llm-chat-app.git
+%cd llm-chat-app/colab_server
 
-# FastAPIアプリケーション
-app = FastAPI()
-
-# CORS設定
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# リクエストボディの型定義
-class GenerateRequest(BaseModel):
-    prompt: str
-    max_length: int = 256
-
-# グローバル変数でモデルとトークナイザーを保持
-tokenizer = None
-model = None
-
-print("モデルをロード中...")
-
-# 軽量モデル Qwen2.5-1.5B-Instruct を使用
-model_name = "Qwen/Qwen2.5-1.5B-Instruct"
-
-tokenizer = AutoTokenizer.from_pretrained(model_name)
-model = AutoModelForCausalLM.from_pretrained(
-    model_name,
-    torch_dtype=torch.float16,
-    device_map="auto",
-)
-
-print(f"モデル {model_name} のロードが完了しました！")
-
-@app.get("/")
-async def root():
-    return {"message": "LLM API Server is running!", "model": model_name}
-
-@app.post("/generate")
-async def generate(request: GenerateRequest):
-    try:
-        # チャット形式のプロンプトを作成
-        messages = [
-            {"role": "user", "content": request.prompt}
-        ]
-
-        # テンプレートを適用
-        text = tokenizer.apply_chat_template(
-            messages,
-            tokenize=False,
-            add_generation_prompt=True
-        )
-
-        # トークナイズ
-        inputs = tokenizer(text, return_tensors="pt").to(model.device)
-
-        # 生成
-        outputs = model.generate(
-            **inputs,
-            max_new_tokens=request.max_length,
-            do_sample=True,
-            temperature=0.7,
-            top_p=0.9,
-        )
-
-        # デコード
-        generated_text = tokenizer.decode(outputs[0], skip_special_tokens=True)
-
-        # アシスタントの返答部分のみを抽出
-        # (プロンプト部分を除去)
-        response_start = generated_text.find("assistant\n")
-        if response_start != -1:
-            response = generated_text[response_start + len("assistant\n"):].strip()
-        else:
-            response = generated_text[len(text):].strip()
-
-        return {"generated_text": response, "model": model_name}
-
-    except Exception as e:
-        return {"error": str(e), "generated_text": "エラーが発生しました"}
-
-# ポート番号
-PORT = 8000
-
-# Cloudflare Tunnelを別スレッドで起動
-def start_cloudflare_tunnel():
-    global tunnel_url
-    tunnel_url = None
-
-    process = subprocess.Popen(
-        ["cloudflared", "tunnel", "--url", f"http://localhost:{PORT}"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        universal_newlines=True
-    )
-
-    # ログからURLを抽出
-    for line in process.stdout:
-        print(line.strip())
-        if "trycloudflare.com" in line or "https://" in line:
-            match = re.search(r'https://[^\s]+\.trycloudflare\.com', line)
-            if match:
-                tunnel_url = match.group(0)
-                print(f"\n🚀 Public URL: {tunnel_url}")
-                print(f"このURLをNext.jsアプリの「Colab APIサーバーURL」に入力してください\n")
-
-# トンネルをバックグラウンドで起動
-tunnel_thread = threading.Thread(target=start_cloudflare_tunnel, daemon=True)
-tunnel_thread.start()
-
-# トンネルの起動を待つ
-time.sleep(5)
-
-# サーバーをバックグラウンドで起動
-import nest_asyncio
-nest_asyncio.apply()
-
-config = uvicorn.Config(app, host="0.0.0.0", port=PORT)
-server = uvicorn.Server(config)
-
-server_thread = threading.Thread(target=server.run, daemon=True)
-server_thread.start()
-
-print(f"✅ APIサーバーが起動しました (Port: {PORT})")
-print("Cloudflare TunnelのURLが表示されるまでお待ちください...")
+# サーバーを起動
+!python server.py
 ```
+
+または、`colab_server/server.py` の内容を直接コピー＆ペーストして実行することもできます。
+
+詳細なコードは `colab_server/` ディレクトリを参照してください：
+- `server.py` - メインのAPIサーバー
+- `install_dependencies.py` - 依存関係のインストールスクリプト
+- `install_cloudflared.py` - Cloudflare Tunnelのインストールスクリプト
 
 ### 6. サーバーを起動
 
