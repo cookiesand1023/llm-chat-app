@@ -1,36 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ローカルLLMチャットアプリ
 
-## Getting Started
+Google Colab上で動作する軽量LLMと通信できるチャットアプリケーションです。
 
-First, run the development server:
+## 特徴
+
+- 🚀 Next.js + TypeScript + Tailwind CSSで構築
+- 🤖 Google Colab上のLLMと通信
+- 💬 シンプルなチャットインターフェース
+- 🌙 ダークモード対応
+- 📱 レスポンシブデザイン
+
+## セットアップ
+
+### 1. 依存関係のインストール
+
+```bash
+cd llm-chat-app
+npm install
+```
+
+### 2. 開発サーバーの起動
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+ブラウザで http://localhost:3000 を開きます。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Google Colabのセットアップ
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+[COLAB_SETUP.md](./COLAB_SETUP.md) を参照して、Colab上でLLM APIサーバーをセットアップしてください。
 
-## Learn More
+## 使い方
 
-To learn more about Next.js, take a look at the following resources:
+1. Colab上でAPIサーバーを起動し、Cloudflare Tunnel URLを取得
+2. Next.jsアプリの「Colab APIサーバーURL」にURLを入力
+3. メッセージを入力してEnterキーまたは「送信」ボタンをクリック
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 技術スタック
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **フロントエンド**: Next.js 15, React, TypeScript
+- **スタイリング**: Tailwind CSS
+- **バックエンド**: Google Colab (Python + FastAPI)
+- **LLM**: Qwen2.5-1.5B-Instruct
+- **トンネリング**: Cloudflare Tunnel
 
-## Deploy on Vercel
+## プロジェクト構成
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+llm-chat-app/
+├── app/
+│   ├── page.tsx          # メインチャットUI
+│   ├── layout.tsx        # レイアウト
+│   └── globals.css       # グローバルスタイル
+├── COLAB_SETUP.md        # Colabセットアップガイド
+└── README.md             # このファイル
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## API仕様
+
+### POST /generate
+
+リクエスト:
+```json
+{
+  "prompt": "こんにちは",
+  "max_length": 512
+}
+```
+
+レスポンス:
+```json
+{
+  "generated_text": "こんにちは！何かお手伝いできることはありますか？",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct"
+}
+```
+
+## トラブルシューティング
+
+### 接続エラーが発生する
+- Colab上のサーバーが起動しているか確認
+- Cloudflare Tunnel URLが正しく入力されているか確認
+- Colabのセッションがタイムアウトしていないか確認
+
+### 応答が遅い
+- Colabの無料版ではGPUの性能に制限があります
+- より軽量なモデルに変更することを検討してください
+
+## ライセンス
+
+MIT
